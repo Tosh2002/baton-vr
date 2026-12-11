@@ -5,7 +5,7 @@
 <p align="center"><b>One stick, everything.</b><br>Full VR Knuckles controller emulation for people with limited hand and arm mobility, using a controller.</p>
 
 [![Download](https://img.shields.io/github/v/release/Tosh2002/baton-vr?label=download&color=brightgreen)](https://github.com/Tosh2002/baton-vr/releases/latest)
-[![Documentation](https://img.shields.io/badge/documentation-PDF-orange)](Documentation.pdf)
+[![Documentation](https://img.shields.io/badge/documentation-read-orange)](Documentation.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink?logo=github-sponsors)](https://github.com/sponsors/Tosh2002)
 
@@ -83,7 +83,7 @@ The installer is not code-signed yet, so Windows may show "Windows protected you
 - Every button is remappable from the app. The controller is hidden from other programs while it drives VR.
 - Works with Baton Desktop (coming soon), a separate add-on that lets you use the same controller on your PC as an Xbox gamepad and keyboard and mouse.
 
-**[Read the full documentation](Documentation.pdf)**: every control, every page of the app, and the VRChat settings.
+**[Read the full documentation](Documentation.md)**: every control, every page of the app, and the VRChat settings. You can also [download it as a PDF](Documentation.pdf).
 
 Developer documentation is coming soon.
 
@@ -99,7 +99,9 @@ baton-vr/
 ├── ui/                     Companion app (C#, WPF, .NET 8)
 ├── resources/              SteamVR input profile for the virtual controllers
 ├── installer/              Installer (Inno Setup script and SteamVR registration helper)
-├── Documentation.pdf       User documentation: controls, the app, VRChat
+├── docs/images/            Pictures used in the documentation
+├── Documentation.md        User documentation: controls, the app, VRChat
+├── Documentation.pdf       The same documentation as a PDF to download
 ├── baton.png               Logo, also shown in SteamVR's app list
 ├── Setup.cmd               Developer tool: build, make the installer, install (double-click)
 ├── THIRD_PARTY_NOTICES.txt Licences of the components we ship
