@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the notification-area icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <AssemblyName>BatonVR</AssemblyName>
+    <Product>Baton VR</Product>
+    <AssemblyTitle>Baton VR</AssemblyTitle>
+    <Company>Baton</Company>
+    <Copyright>Copyright (c) 2026 Tosh2002, Baton</Copyright>
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WPF and WinForms both define Application, Button, ... keep WinForms names fully qualified. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Native input engine (CMake target baton_vr_input), built by Setup.cmd into ..\obj\cmake\Release. -->
+    <None Include="..\obj\cmake\Release\BatonVRInput.dll" Condition="Exists('..\obj\cmake\Release\BatonVRInput.dll')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="BatonVRInput.dll" />
+    <None Include="..\obj\cmake\Release\SDL2.dll" Condition="Exists('..\obj\cmake\Release\SDL2.dll')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="SDL2.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The tray icon is read from here, at the tray's own size, not through Windows' icon cache. -->
+    <EmbeddedResource Include="icon.ico" LogicalName="AppIcon.ico" />
+  </ItemGroup>
+</Project>
