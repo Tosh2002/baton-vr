@@ -1,0 +1,113 @@
+{
+  "jsonid": "input_profile",
+  "controller_type": "knuckles",
+  "device_class": "TrackedDeviceClass_Controller",
+  "resource_root": "baton_vr",
+  "input_bindingui_mode": "controller_handed",
+  "should_show_binding_errors": true,
+  "input_bindingui_left": {
+    "image": "{indexcontroller}/icons/indexcontrollerleft.svg"
+  },
+  "input_bindingui_right": {
+    "image": "{indexcontroller}/icons/indexcontrollerright.svg"
+  },
+  "input_source": {
+    "/pose/raw": {
+      "type": "pose",
+      "binding_image_point": [0, 0]
+    },
+    "/input/system": {
+      "type": "button",
+      "click": true,
+      "binding_image_point": [0, 0],
+      "order": 1
+    },
+    "/input/a": {
+      "type": "button",
+      "click": true,
+      "binding_image_point": [0, 0],
+      "order": 2
+    },
+    "/input/b": {
+      "type": "button",
+      "click": true,
+      "binding_image_point": [0, 0],
+      "order": 3
+    },
+    "/input/trigger": {
+      "type": "trigger",
+      "click": true,
+      "value": true,
+      "binding_image_point": [0, 0],
+      "order": 4
+    },
+    "/input/grip": {
+      "type": "trigger",
+      "click": true,
+      "value": true,
+      "force": true,
+      "binding_image_point": [0, 0],
+      "order": 5
+    },
+    "/input/thumbstick": {
+      "type": "joystick",
+      "click": true,
+      "touch": true,
+      "binding_image_point": [0, 0],
+      "order": 6
+    },
+    "/input/trackpad": {
+      "type": "trackpad",
+      "click": true,
+      "touch": true,
+      "binding_image_point": [0, 0],
+      "order": 7
+    },
+    "/input/finger/index": {
+      "type": "trigger",
+      "value": true,
+      "binding_image_point": [0, 0],
+      "order": 8
+    },
+    "/input/finger/middle": {
+      "type": "trigger",
+      "value": true,
+      "binding_image_point": [0, 0],
+      "order": 9
+    },
+    "/input/finger/ring": {
+      "type": "trigger",
+      "value": true,
+      "binding_image_point": [0, 0],
+      "order": 10
+    },
+    "/input/finger/pinky": {
+      "type": "trigger",
+      "value": true,
+      "binding_image_point": [0, 0],
+      "order": 11
+    },
+    "/input/finger/thumb": {
+      "type": "trigger",
+      "value": true,
+      "binding_image_point": [0, 0],
+      "order": 12
+    },
+    "/input/skeleton/left": {
+      "type": "skeleton",
+      "skeleton": "/skeleton/hand/left",
+      "side": "left",
+      "binding_image_point": [0, 0]
+    },
+    "/input/skeleton/right": {
+      "type": "skeleton",
+      "skeleton": "/skeleton/hand/right",
+      "side": "right",
+      "binding_image_point": [0, 0]
+    },
+    "/output/haptic": {
+      "type": "vibration",
+      "binding_image_point": [0, 0]
+    }
+  }
+}

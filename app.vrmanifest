@@ -1,0 +1,19 @@
+{
+  "source": "builtin",
+  "applications": [
+    {
+      "app_key":    "baton.vr.ui",
+      "launch_type": "binary",
+      "binary_path_windows": "ui\\BatonVR.exe",
+      "image_path":  "baton.png",
+      "auto_launch": true,
+      "is_dashboard_overlay": false,
+      "strings": {
+        "en_us": {
+          "name":        "Baton VR",
+          "description": "Companion app for the Baton VR SteamVR driver. Drives two virtual Valve Index controllers from one gamepad."
+        }
+      }
+    }
+  ]
+}

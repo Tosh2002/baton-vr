@@ -1,0 +1,908 @@
+<Window x:Class="BatonVR.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Baton VR"
+        Width="1060" Height="760" MinWidth="840" MinHeight="560"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+
+  <Grid>
+
+    <!-- ══ CONNECTING OVERLAY ══════════════════════════════════════════════ -->
+    <Grid x:Name="ConnectingOverlay" Background="{DynamicResource BgBrush}" Panel.ZIndex="10">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="380">
+        <Viewbox Width="64" Height="64" HorizontalAlignment="Center">
+          <Canvas Width="64" Height="64">
+            <Rectangle Width="64" Height="64" RadiusX="14" RadiusY="14" Fill="#2B2F6B"/>
+            <Ellipse Canvas.Left="10.25" Canvas.Top="19.25" Width="35.5" Height="35.5" Stroke="#73F4F1EA" StrokeThickness="3.5"/>
+            <Ellipse Canvas.Left="22.5" Canvas.Top="23.5" Width="19" Height="19" Fill="#F4F1EA"/>
+            <Path Fill="#F2B544" Data="M50,7 Q50,15 58,15 Q50,15 50,23 Q50,15 42,15 Q50,15 50,7 Z"/>
+          </Canvas>
+        </Viewbox>
+        <TextBlock Text="Baton VR" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+        <TextBlock Text="One stick, everything." Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+        <TextBlock x:Name="ConnectStatusText" Text="Connecting to SteamVR…" FontSize="13.5" TextWrapping="Wrap" TextAlignment="Center"
+                   Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,30,0,0"/>
+        <ProgressBar x:Name="ConnectProgress" IsIndeterminate="True" Height="3" Margin="40,14,40,0"/>
+        <Border x:Name="ErrorPanel" Visibility="Collapsed" Background="{DynamicResource DangerSoftBrush}"
+                BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,24,0,0">
+          <StackPanel>
+            <TextBlock x:Name="ErrorTitle" Text="Could not connect" FontSize="14" FontWeight="SemiBold"
+                       Foreground="{DynamicResource DangerBrush}"/>
+            <TextBlock x:Name="ErrorText" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+          <Button x:Name="CloseBtnOverlay" Content="Close" MinWidth="90" Click="CloseBtnOverlay_Click"
+                  ToolTip="Closes Baton VR. It starts again with SteamVR."/>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- ══ HMD ERROR OVERLAY ═══════════════════════════════════════════════ -->
+    <Grid x:Name="HmdErrorOverlay" Background="{DynamicResource BgBrush}" Panel.ZIndex="5" Visibility="Collapsed">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="400">
+        <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource Surface2Brush}" HorizontalAlignment="Center">
+          <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="28" HorizontalAlignment="Center"
+                     Foreground="{DynamicResource WarningBrush}"/>
+        </Border>
+        <TextBlock Text="No VR headset detected" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+        <TextBlock x:Name="HmdWarningDetail" Style="{StaticResource Muted}" FontSize="13" TextAlignment="Center" Margin="0,14,0,0"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- ══ MAIN UI ═════════════════════════════════════════════════════════ -->
+    <Grid x:Name="MainContent" Visibility="Collapsed">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="232"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- ── Sidebar ───────────────────────────────────────────────────────── -->
+      <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="14,18,14,14">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,22">
+            <Viewbox Width="36" Height="36" VerticalAlignment="Center">
+          <Canvas Width="64" Height="64">
+            <Rectangle Width="64" Height="64" RadiusX="14" RadiusY="14" Fill="#2B2F6B"/>
+            <Ellipse Canvas.Left="10.25" Canvas.Top="19.25" Width="35.5" Height="35.5" Stroke="#73F4F1EA" StrokeThickness="3.5"/>
+            <Ellipse Canvas.Left="22.5" Canvas.Top="23.5" Width="19" Height="19" Fill="#F4F1EA"/>
+            <Path Fill="#F2B544" Data="M50,7 Q50,15 58,15 Q50,15 50,23 Q50,15 42,15 Q50,15 50,7 Z"/>
+          </Canvas>
+        </Viewbox>
+            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="Baton VR" FontSize="14.5" FontWeight="SemiBold"/>
+              <TextBlock Text="SteamVR driver" FontSize="11.5" Foreground="{DynamicResource SubtleBrush}"/>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Connection status, pinned to the bottom of the sidebar -->
+          <Border DockPanel.Dock="Bottom" Style="{StaticResource Tile}" Margin="0,12,0,0">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="StatusDot" Width="9" Height="9" Fill="{DynamicResource SubtleBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusLabel" Text="Stopped" FontWeight="SemiBold" Margin="8,0,0,0" Foreground="{DynamicResource SubtleBrush}"/>
+              </StackPanel>
+              <TextBlock x:Name="SubtitleText" Text="" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                         TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <StackPanel>
+            <TextBlock Text="CONTROL" Style="{StaticResource Overline}" Margin="12,0,0,6"/>
+            <RadioButton x:Name="NavDashboard" Style="{StaticResource NavItem}" Tag="Dashboard" IsChecked="True" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80F;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Dashboard"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavController" Style="{StaticResource NavItem}" Tag="Controller" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Controller"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavPcGames" Style="{StaticResource NavItem}" Tag="PcGames" Checked="Nav_Checked" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="PC games &amp; desktop"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavFingers" Style="{StaticResource NavItem}" Tag="Fingers" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE76F;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Finger tracking"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavMovement" Style="{StaticResource NavItem}" Tag="Movement" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE890;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Movement"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavBody" Style="{StaticResource NavItem}" Tag="Body" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE77B;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Body &amp; calibration"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavPoses" Style="{StaticResource NavItem}" Tag="Poses" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE718;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Poses &amp; camera"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavHaptics" Style="{StaticResource NavItem}" Tag="Haptics" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE767;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Haptics"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavControls" Style="{StaticResource NavItem}" Tag="Controls" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE765;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Controls"/></StackPanel>
+            </RadioButton>
+            <TextBlock Text="APP" Style="{StaticResource Overline}" Margin="12,18,0,6"/>
+            <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="Settings" Checked="Nav_Checked">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Settings"/></StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavDeveloper" Style="{StaticResource NavItem}" Tag="Developer" Checked="Nav_Checked" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE943;" Style="{StaticResource Icon}" Width="26"/><TextBlock Text="Developer"/></StackPanel>
+            </RadioButton>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- ── Content ───────────────────────────────────────────────────────── -->
+      <Grid Grid.Column="1">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Margin="32,22,32,10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock x:Name="PageTitle" Text="Dashboard" Style="{StaticResource PageTitle}"/>
+            <TextBlock x:Name="PageSubtitle" Text="" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Click="ResetBtn_Click" Margin="0,0,8,0" ToolTip="Reset both controller arms to the default pose">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Reset arms"/></StackPanel>
+            </Button>
+            <Button x:Name="ConnectBtn" Style="{StaticResource PrimaryButton}" Content="▶  Start controllers"
+                    Click="ConnectBtn_Click" MinWidth="170"/>
+          </StackPanel>
+        </Grid>
+
+        <!-- Pages: the Tag of each page matches the Tag of its sidebar item -->
+        <Grid x:Name="PageHost" Grid.Row="1">
+
+          <!-- ═══ DASHBOARD ═══ -->
+          <ScrollViewer Tag="Dashboard" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="DashboardRoot" Margin="32,6,32,28" MaxWidth="1100">
+              <!-- Controller summary: what is captured, in which mode, and anything that needs attention -->
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center">
+                      <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="DashPadDot" Width="9" Height="9" Fill="{DynamicResource SubtleBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DashPadName" Text="Looking for a controller…" Style="{StaticResource CardTitle}" Margin="8,0,0,0"/>
+                      </StackPanel>
+                      <TextBlock x:Name="DashPadState" Text="" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Border x:Name="DashModePill" Style="{StaticResource Pill}" Margin="0,0,10,0" Visibility="Collapsed">
+                        <TextBlock x:Name="DashModeText" Text="VR" FontWeight="SemiBold" FontSize="12"/>
+                      </Border>
+                      <Button Content="Controller settings" Click="GoController_Click"/>
+                    </StackPanel>
+                  </Grid>
+                  <Border x:Name="DashBanner" Style="{StaticResource Banner}" Margin="0,14,0,0" Visibility="Collapsed">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBlock x:Name="DashBannerText" Style="{StaticResource Muted}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                      <Button x:Name="DashBannerBtn" Grid.Column="1" Margin="12,0,0,0" Content="Fix" Click="DashBanner_Click"/>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- Standing calibration first: the one thing you may need every session -->
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE77B;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="Standing calibration" Style="{StaticResource CardTitle}" Margin="0"/>
+                    <TextBlock x:Name="DashFloorState" Text="Waiting for automatic standing calibration" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="DashCalibrateStatus" Text="" Style="{StaticResource Muted}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                  </StackPanel>
+                  <Button x:Name="DashCalibrateBtn" Grid.Column="2" Style="{StaticResource PrimaryButton}" Click="CalibrateBtn_Click"
+                          VerticalAlignment="Center" MinWidth="150">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"
+                               Foreground="{DynamicResource OnAccentBrush}"/><TextBlock Text="Recalibrate"/></StackPanel>
+                  </Button>
+                </Grid>
+              </Border>
+
+              <!-- Live state of every mode; tiles are built in code (BuildLiveTiles) -->
+              <Grid Margin="2,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="LIVE STATUS" Style="{StaticResource Overline}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="LiveHint" Grid.Column="1" Text="Updates while the driver is running" Style="{StaticResource Muted}" FontSize="11.5"/>
+              </Grid>
+              <UniformGrid x:Name="LiveGrid" Columns="3" Margin="0,0,-10,4"/>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Button map" Style="{StaticResource CardTitle}"/>
+                      <TextBlock Text="What each Xbox button does right now, read from the driver." Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Click="CustomizeBtn_Click" VerticalAlignment="Top" Margin="16,0,0,0">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Customize controls"/></StackPanel>
+                    </Button>
+                  </Grid>
+                  <Grid x:Name="ButtonMapGrid"/>
+                  <TextBlock x:Name="ButtonMapEmpty" Text="Start the driver to read the button map." Style="{StaticResource Muted}"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ CONTROLLER ═══ -->
+          <ScrollViewer Tag="Controller" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="1100">
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="ACTIVE CONTROLLER" Style="{StaticResource Overline}"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Ellipse x:Name="PadDot" Width="10" Height="10" Fill="{DynamicResource SubtleBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PadName" Text="Looking for a controller…" FontSize="19" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                      </StackPanel>
+                      <TextBlock x:Name="PadState" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                      <Border x:Name="PadConnPill" Style="{StaticResource Pill}" Margin="0,0,6,0" Visibility="Collapsed"><TextBlock x:Name="PadConnText" FontSize="12"/></Border>
+                      <Border x:Name="PadBatteryPill" Style="{StaticResource Pill}" Margin="0,0,6,0" Visibility="Collapsed"><TextBlock x:Name="PadBatteryText" FontSize="12"/></Border>
+                      <Border x:Name="PadHiddenPill" Style="{StaticResource Pill}" Visibility="Collapsed"><TextBlock x:Name="PadHiddenText" FontSize="12"/></Border>
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Use this controller" Style="{StaticResource Muted}" Foreground="{DynamicResource TextBrush}"/>
+                      <ComboBox x:Name="PadPicker" Margin="0,6,0,0" MaxWidth="460" HorizontalAlignment="Left" MinWidth="320"
+                                SelectionChanged="PadPicker_SelectionChanged"/>
+                      <TextBlock Text="Picked automatically and remembered. With several controllers connected, choose another here." Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+                      <TextBlock x:Name="PickerNote" Style="{StaticResource Muted}" Foreground="{DynamicResource InfoBrush}" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                      <Button Content="Copy diagnostics" Click="CopyDiagnostics_Click" Margin="0,0,8,0"
+                              ToolTip="Copies what the input engine saw and did, to paste when reporting a problem"/>
+                      <Button x:Name="PadRestartBtn" Content="Restart controller…" Click="PadRestart_Click"
+                              ToolTip="Restarts the controller in Windows so Steam and games let go of it. Asks for administrator permission once."/>
+                    </StackPanel>
+                  </Grid>
+
+                  <Border x:Name="PadBanner" Style="{StaticResource Banner}" Margin="0,14,0,0" Visibility="Collapsed">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBlock x:Name="PadBannerText" Style="{StaticResource Muted}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                      <Button x:Name="PadBannerBtn" Grid.Column="1" Margin="12,0,0,0" Click="PadBannerBtn_Click"/>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Live input" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Press anything on the controller: the matching key lights up. Positions follow the Xbox layout." Style="{StaticResource Muted}"/>
+                  <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <WrapPanel x:Name="LiveKeys"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Top">
+                      <StackPanel Margin="0,0,14,0">
+                        <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                          <Canvas Width="64" Height="64"><Ellipse x:Name="LeftStickDot" Width="12" Height="12" Fill="{DynamicResource AccentBrush}" Canvas.Left="26" Canvas.Top="26"/></Canvas>
+                        </Border>
+                        <TextBlock Text="Left stick" Style="{StaticResource Muted}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                      </StackPanel>
+                      <StackPanel>
+                        <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                          <Canvas Width="64" Height="64"><Ellipse x:Name="RightStickDot" Width="12" Height="12" Fill="{DynamicResource AccentBrush}" Canvas.Left="26" Canvas.Top="26"/></Canvas>
+                        </Border>
+                        <TextBlock Text="Right stick" Style="{StaticResource Muted}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Hidden from other apps" Style="{StaticResource CardTitle}"/>
+                      <TextBlock Text="While Baton VR runs, games, Steam Input and other apps cannot see this controller, so nothing reacts twice. It comes back the moment Baton VR closes, even after a crash." Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" x:Name="HideStatePill" Style="{StaticResource Pill}" Margin="16,0,0,0" VerticalAlignment="Top">
+                      <TextBlock x:Name="HideStateText" Text="Checking…" FontSize="12" FontWeight="SemiBold"/>
+                    </Border>
+                  </Grid>
+                  <TextBlock x:Name="HideDetailText" Style="{StaticResource Muted}" Margin="0,10,0,0" Visibility="Collapsed"/>
+                  <StackPanel x:Name="HideActions" Orientation="Horizontal" Margin="0,12,0,0" Visibility="Collapsed">
+                    <Button x:Name="HideActionBtn" Style="{StaticResource PrimaryButton}" Click="HideAction_Click"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Options" Style="{StaticResource CardTitle}"/>
+                  <CheckBox x:Name="LatchShouldersCheck" Content="Bumpers latch in VR: press once to hold, press again to let go" Margin="0,8,0,4" Checked="InputOption_Changed" Unchecked="InputOption_Changed"/>
+                  <CheckBox x:Name="SwapShouldersCheck" Content="Swap left and right bumpers and triggers in VR" Margin="0,4" Checked="InputOption_Changed" Unchecked="InputOption_Changed"/>
+                  <CheckBox x:Name="ModeVibrationCheck" Content="Vibrate when the controller changes mode (1 buzz VR, 2 PC gamepad, 3 keyboard &amp; mouse)" Margin="0,4" Checked="InputOption_Changed" Unchecked="InputOption_Changed"/>
+                  <CheckBox x:Name="CloseToTrayCheck" Content="Keep running in the notification area when this window is closed" Margin="0,4" Checked="InputOption_Changed" Unchecked="InputOption_Changed"/>
+                  <TextBlock Text="Closing Baton VR stops your VR controllers. Use Exit in the notification area icon to quit." Style="{StaticResource Muted}" Margin="48,0,0,0"/>
+                  <CheckBox x:Name="StartInTrayCheck" Content="Start in the notification area (no window) when SteamVR is running" Margin="0,8,0,4" Checked="InputOption_Changed" Unchecked="InputOption_Changed"/>
+                  <TextBlock Text="When SteamVR is not running, the window still opens and tells you to start SteamVR. Double-click the icon to open the window." Style="{StaticResource Muted}" Margin="48,0,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ PC GAMES (only when Baton Desktop is installed) ═══ -->
+          <ScrollViewer Tag="PcGames" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="1100">
+
+              <Border x:Name="MapperUpdateBanner" Style="{StaticResource Banner}" Margin="0,0,0,14" Visibility="Collapsed">
+                <TextBlock Text="This Baton Desktop version cannot link with Baton VR. Install the latest Baton Desktop." Style="{StaticResource Muted}" Foreground="{DynamicResource TextBrush}"/>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Use the controller for PC games and keyboard &amp; mouse" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Without leaving VR, switch the controller between three jobs: your VR hands, a virtual Xbox gamepad for PC games, and keyboard &amp; mouse for the desktop. Baton Desktop provides the gamepad and keyboard &amp; mouse; its active profile decides what each button does." Style="{StaticResource Muted}"/>
+                  <TextBlock x:Name="MapperMissingText" Text="Install Baton Desktop to turn this on." Style="{StaticResource Muted}" Foreground="{DynamicResource WarningBrush}" Margin="0,10,0,0" Visibility="Collapsed"/>
+                  <CheckBox x:Name="PcGamesCheck" Content="Link with Baton Desktop: Baton VR takes the controller and switches modes" Margin="0,14,0,4" Checked="PcGames_Changed" Unchecked="PcGames_Changed"/>
+                  <TextBlock Text="On: Baton VR reads the controller itself and switches it between VR, PC gamepad (Baton Desktop's virtual Xbox controller) and keyboard &amp; mouse. Baton Desktop's own Capture shortcut is paused." Style="{StaticResource Muted}" Margin="48,0,0,4"/>
+                  <TextBlock Text="Off: Baton Desktop keeps the controller and its own Capture shortcut. Baton VR uses Baton Desktop's gamepad layer for VR, and Baton Desktop unplugs its virtual Xbox controller meanwhile, so nothing reacts twice." Style="{StaticResource Muted}" Margin="48,0,0,8"/>
+                  <CheckBox x:Name="LaunchMapperCheck" Content="Open Baton Desktop with Baton VR" Margin="0,4" Checked="PcGames_Changed" Unchecked="PcGames_Changed"/>
+                  <CheckBox x:Name="CloseMapperCheck" Content="Close Baton Desktop when Baton VR closes" Margin="0,4" Checked="PcGames_Changed" Unchecked="PcGames_Changed"/>
+                  <TextBlock Text="With both on, Baton Desktop only runs while you are in VR, for example when another program (such as reWASD) is your everyday controller tool. Switch off Start with Windows in Baton Desktop then." Style="{StaticResource Muted}" Margin="48,2,0,0" TextWrapping="Wrap"/>
+                  <TextBlock Text="All choices are saved. When Baton VR closes, Baton Desktop gets the controller and its own shortcuts back (if it keeps running)." Style="{StaticResource Muted}" Margin="48,6,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Mode" Style="{StaticResource CardTitle}"/>
+                      <TextBlock x:Name="MapperStateText" Text="Checking Baton Desktop…" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" CornerRadius="9" Padding="3" VerticalAlignment="Center">
+                      <StackPanel x:Name="ModeSwitch" Orientation="Horizontal">
+                        <RadioButton x:Name="ModeVr" Style="{StaticResource SegItem}" GroupName="PadMode" Content="VR" IsChecked="True" Click="Mode_Click" Focusable="False"/>
+                        <RadioButton x:Name="ModeGamepad" Style="{StaticResource SegItem}" GroupName="PadMode" Content="PC gamepad" Click="Mode_Click" Focusable="False"/>
+                        <RadioButton x:Name="ModeDesktop" Style="{StaticResource SegItem}" GroupName="PadMode" Content="Keyboard &amp; mouse" Click="Mode_Click" Focusable="False"/>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                  <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock Text="Active profile" Style="{StaticResource Muted}"/>
+                      <Border Style="{StaticResource Pill}" Margin="10,0,0,0"><TextBlock x:Name="MapperProfileText" Text="—" FontSize="12" FontWeight="SemiBold"/></Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <Button Content="Open Baton Desktop" Click="MapperOpen_Click" ToolTip="Edit mappings or choose another profile. Changes apply immediately."/>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Outside the mode card on purpose: using it never changes the mode. -->
+              <Border x:Name="VirtualPadCard" Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Virtual Xbox controller" Style="{StaticResource CardTitle}"/>
+                    <TextBlock x:Name="VirtualPadText" Text="—" Style="{StaticResource Muted}"/>
+                  </StackPanel>
+                  <Button x:Name="MapperReconnectBtn" Grid.Column="1" Content="Reconnect virtual controller" Click="MapperReconnect_Click" VerticalAlignment="Center"
+                          ToolTip="Unplugs Baton Desktop's virtual Xbox controllers and plugs them in again in player order (about 3 seconds), for a game that did not notice them. The current mode stays as it is."/>
+                </Grid>
+              </Border>
+
+              <Border x:Name="ShortcutCard" Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Shortcuts on the controller" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Each press goes to the next mode: VR → PC gamepad → keyboard &amp; mouse → VR. While Baton VR runs this replaces Baton Desktop's own mode shortcut." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                  <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/><ColumnDefinition Width="170"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Next mode" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="NextButtonCombo" Grid.Column="1" Margin="0,0,8,0" SelectionChanged="Shortcut_Changed"/>
+                    <ComboBox x:Name="NextPressCombo" Grid.Column="2" SelectionChanged="Shortcut_Changed"/>
+                  </Grid>
+                  <TextBlock Text="Controllers without a Capture, Share or Mic button (older Xbox controllers, PS4 controllers): hold B + D-pad ← together instead (○ + D-pad ← on PS4)." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                  <TextBlock Text="PlayStation: in PC gamepad mode the touchpad click is the Xbox Guide button." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  <TextBlock x:Name="ShortcutHint" Style="{StaticResource Muted}" Margin="0,12,0,0"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ FINGER TRACKING ═══ -->
+          <ScrollViewer Tag="Fingers" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Finger tracking" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Sends Index-style finger and hand data. When off, nothing below is sent, so external SteamVR gesture bindings are left alone."
+                               Style="{StaticResource Muted}"/>
+                  </StackPanel>
+                  <CheckBox x:Name="FingerTrackCheck" Grid.Column="1" IsChecked="True" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Checked="FingerTrackCheck_Changed" Unchecked="FingerTrackCheck_Changed"/>
+                </Grid>
+              </Border>
+
+              <StackPanel x:Name="FingerOptionsPanel">
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Resting hand" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Curl sent when nothing is pressed and no gesture is on. Half-curled reads as Neutral (gesture 0) in VRChat, not an open palm."
+                               Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                      <Slider x:Name="RestCurlSlider" Minimum="0.2" Maximum="0.8" SmallChange="0.05" LargeChange="0.1" Value="0.5"
+                              TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="RestCurl_Changed"/>
+                      <TextBlock x:Name="RestCurlVal" Grid.Column="1" Text="0.50" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Move fingers on these inputs" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Each input moves the finger that touches it on a real Index controller. Choose per controller; unchecked inputs still work as buttons."
+                               Style="{StaticResource Muted}" Margin="0,0,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="LEFT CONTROLLER" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                          <CheckBox x:Name="FingerTrigL"  Style="{StaticResource Chip}" Content="Trigger · index" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerGripL"  Style="{StaticResource Chip}" Content="Grip · middle/ring/pinky" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerAL"     Style="{StaticResource Chip}" Content="A · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerBL"     Style="{StaticResource Chip}" Content="B · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerSysL"   Style="{StaticResource Chip}" Content="System · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerStickL" Style="{StaticResource Chip}" Content="Thumbstick · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerPadL"   Style="{StaticResource Chip}" Content="Trackpad · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                        </WrapPanel>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="RIGHT CONTROLLER" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                          <CheckBox x:Name="FingerTrigR"  Style="{StaticResource Chip}" Content="Trigger · index" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerGripR"  Style="{StaticResource Chip}" Content="Grip · middle/ring/pinky" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerAR"     Style="{StaticResource Chip}" Content="A · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerBR"     Style="{StaticResource Chip}" Content="B · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerSysR"   Style="{StaticResource Chip}" Content="System · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerStickR" Style="{StaticResource Chip}" Content="Thumbstick · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                          <CheckBox x:Name="FingerPadR"   Style="{StaticResource Chip}" Content="Trackpad · thumb" IsChecked="True" Checked="FingerInput_Changed" Unchecked="FingerInput_Changed"/>
+                        </WrapPanel>
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Trackpad gestures" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="In trackpad mode, push a stick to pick that hand's gesture. Neutral (0) is the default: sticky, push the same direction again; not sticky, let go of the stick."
+                               Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="TrackpadGestCheck" Content="Trackpad gestures" IsChecked="False"
+                              Checked="TrackpadGestCheck_Changed" Unchecked="TrackpadGestCheck_Changed"/>
+                    <CheckBox x:Name="StickyGestCheck" Content="Sticky gestures (stay after releasing the stick)" IsChecked="True" Margin="24,4,0,6"
+                              Checked="StickyGest_Changed" Unchecked="StickyGest_Changed"/>
+                    <CheckBox x:Name="StaticGestCheck" Content="Static gestures (the hand holds the gesture shape; trigger, grip, buttons and sticks don't move the fingers)" IsChecked="False" Margin="0,0,0,10"
+                              Checked="StickyGest_Changed" Unchecked="StickyGest_Changed"/>
+                    <Border Style="{StaticResource Tile}" Padding="12,10">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="70"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Grid.Column="1" Text="UP" Style="{StaticResource Overline}"/>
+                        <TextBlock Grid.Column="2" Text="DOWN" Style="{StaticResource Overline}"/>
+                        <TextBlock Grid.Column="3" Text="LEFT" Style="{StaticResource Overline}"/>
+                        <TextBlock Grid.Column="4" Text="RIGHT" Style="{StaticResource Overline}"/>
+                        <TextBlock Grid.Row="1" Text="Left" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Fist (1)" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Open (2)" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="Hand gun (6)" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="4" Text="Victory (4)" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="2" Text="Right" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="Thumbs up (7)" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Rock'n'roll (5)" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="3" Text="Point (3)" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="4" Text="Open (2)" Margin="0,6,0,0"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock Text="Headpat (Guide button) applies Open to the right hand while active and returns to the previous gesture when it ends."
+                               Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ MOVEMENT ═══ -->
+          <ScrollViewer Tag="Movement" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="HMD look &amp; move" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="HMD look: continuous yaw and pitch. HMD move: move the headset and virtual body together."
+                             Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+                  <CheckBox x:Name="ShortArcsCheck" Content="Short lean: successive arcs" IsChecked="False"
+                            Checked="ShortArcs_Changed" Unchecked="ShortArcs_Changed"/>
+                  <TextBlock Text="Off: arc then straight. On: continuous joined arcs. Applies to your next short lean; return to its start or reset before comparing."
+                             Style="{StaticResource Muted}" Margin="48,2,0,0"/>
+                  <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Straighten a side turn up to" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <Slider x:Name="SideFadeSlider" Grid.Column="1" Minimum="0" Maximum="60" Value="45"
+                            TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="SideFadeSlider_Changed"/>
+                    <TextBlock x:Name="SideFadeVal" Grid.Column="2" Text="45°" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                  </Grid>
+                  <TextBlock Text="Lying down and turned to the side by up to this much, reclining back up turns you face up again on the way, so you arrive sitting straight. A bigger turn is a real side lie and stays, so you can curl up on your side. 0° turns it off."
+                             Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Body stays when the head turns" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="On: turning your head, or the look stick, never turns the body, and moving or tilting your head does not move it either. To set the body up again, under your head and facing where you look, long-press D-pad down (anywhere except tracker and pose mode; your pose is kept). The master reset does not move the body. Use it after putting the headset on, and after turning or moving your chair. The look stick stops when the head is turned the limit below away from the body (at the slider's end, 360°, there is no limit: the head turns round and round); your real head can still turn further (the view always follows it). A recline, bend, side turn, short lean or lie-down keeps the facing it started with until it ends; the body reset works upright, and while reclined or bent up to 30° with “Follow the head while reclining a little” on, also in the lie-down (sitting, or reclined a little from there). Other resets and lying down keep the head's turn; a look reset (Y in HMD look) turns it back. Switching this off and on also sets the body up again. Off: the body always turns with your head."
+                             Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                  <CheckBox x:Name="BodyStayCheck" Content="Body stays when the head turns" IsChecked="False"
+                            Checked="BodyStay_Changed" Unchecked="BodyStay_Changed"/>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Head turns up to" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <Slider x:Name="HeadLimitSlider" Grid.Column="1" Minimum="15" Maximum="360" Value="60"
+                            TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="HeadLimit_Changed"/>
+                    <TextBlock x:Name="HeadLimitAngle" Grid.Column="2" Text="60° each side" FontWeight="SemiBold"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                  </Grid>
+                  <TextBlock x:Name="BodyStayStatus" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+                  <CheckBox x:Name="ReclineFollowCheck" Content="Follow the head while reclining a little" IsChecked="False"
+                            Margin="0,12,0,0" Checked="ReclineFollow_Changed" Unchecked="ReclineFollow_Changed"/>
+                  <TextBlock Text="A recline or forward bend keeps the facing it started with. On, with Body stays off: it still turns with your head, fully when upright, less and less up to 30°, and not beyond, so a slight relaxed recline turns with you and a lying body never spins. On, with Body stays on: the body reset (long-press D-pad down) also works while reclined or bent up to 30°, not more. Off: only when upright. Turning over and lying down are not affected."
+                             Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Start with trackers disconnected" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="On: the body trackers start disconnected each time SteamVR starts, as after long-pressing D-pad down in tracker mode (for avatars and worlds without full-body tracking, such as GoGo Loco). To connect them: tracker mode, then long-press D-pad down. Takes effect the next time SteamVR starts."
+                             Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                  <CheckBox x:Name="StartTrackersOffCheck" Content="Start with trackers disconnected" IsChecked="False"
+                            Checked="StartTrackersOff_Changed" Unchecked="StartTrackersOff_Changed"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Arms &amp; modes" Style="{StaticResource CardTitle}"/>
+                  <CheckBox x:Name="ArmIdleCheck" Content="Arm idle motion" IsChecked="True" Margin="0,6,0,4"
+                            Checked="ArmIdleCheck_Changed" Unchecked="ArmIdleCheck_Changed"/>
+                  <Grid Margin="48,4,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Idle amount" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <Slider x:Name="IdleAmpSlider" Grid.Column="1" Minimum="0.0" Maximum="3.0" SmallChange="0.05" LargeChange="0.25" Value="1.0"
+                            ValueChanged="IdleAmpSlider_Changed"/>
+                    <TextBlock x:Name="IdleAmpVal" Grid.Column="2" Text="1.00x" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                  </Grid>
+                  <CheckBox x:Name="ModeExclCheck" Content="Exclusive modes (entering one mode exits the others)" IsChecked="True"
+                            Checked="ModeExclCheck_Changed" Unchecked="ModeExclCheck_Changed"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ BODY & CALIBRATION ═══ -->
+          <ScrollViewer Tag="Body" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Body profile" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Select a profile, then Load to switch. Save stores the current dimensions in the selected profile."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <WrapPanel>
+                    <ComboBox x:Name="AvatarSizeProfile" Width="200" SelectionChanged="AvatarSizeProfile_Changed" Margin="0,0,8,8"/>
+                    <Button Content="Load" Click="LoadProfile_Click" Margin="0,0,8,8"/>
+                    <Button Content="Save profile" Click="SaveAvatarSize_Click" Margin="0,0,8,8"/>
+                  </WrapPanel>
+                  <WrapPanel>
+                    <TextBox x:Name="NewProfileName" Width="200" ToolTip="New profile name" Margin="0,0,8,0"/>
+                    <Button Content="Create profile" Click="CreateProfile_Click"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Dimensions (metres)" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Apply remembers your current values. Recalibrate also applies current edits."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <UniformGrid Columns="2">
+                    <Grid Margin="0,4,14,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Body height" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="AvatarBodySize" Grid.Column="1" ToolTip="1.00–2.20; reference standing body height"/></Grid>
+                    <Grid Margin="14,4,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Shoulder width" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="ShoulderWidth" Grid.Column="1" ToolTip="0.15–0.80; distance between shoulder anchors"/></Grid>
+                    <Grid Margin="0,4,14,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Shoulders above chest" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="ShoulderHeight" Grid.Column="1" ToolTip="0–0.40; shoulder height relative to chest tracker"/></Grid>
+                    <Grid Margin="14,4,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Thigh length" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="ThighLength" Grid.Column="1" ToolTip="0.15–0.80; hip joint to knee"/></Grid>
+                    <Grid Margin="0,4,14,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Shin length" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="ShinLength" Grid.Column="1" ToolTip="0.15–0.80; knee to foot target"/></Grid>
+                    <Grid Margin="14,4,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Torso length" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="TorsoLength" Grid.Column="1" ToolTip="0.10–0.70; hip to chest tracker"/></Grid>
+                    <Grid Margin="0,4,14,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Left arm reach" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="LeftArmLength" Grid.Column="1" ToolTip="0.20–1.20; shoulder to controller at maximum reach"/></Grid>
+                    <Grid Margin="14,4,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Right arm reach" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="RightArmLength" Grid.Column="1" ToolTip="0.20–1.20; shoulder to controller at maximum reach"/></Grid>
+                    <Grid Margin="0,4,14,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Foot target above sole" Style="{StaticResource Muted}" VerticalAlignment="Center"/><TextBox x:Name="FootOffset" Grid.Column="1" ToolTip="0–0.20; start at zero; target height above ground when neutral"/></Grid>
+                  </UniformGrid>
+                  <Button Content="Apply dimensions" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="ApplyDimensions_Click" Margin="0,12,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Standing calibration" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Your avatar stays standing when you physically sit lower. Joystick movement, recline and saved sitting poses still work."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="CalibrateBtn" Click="CalibrateBtn_Click">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Recalibrate"/></StackPanel>
+                    </Button>
+                    <TextBlock x:Name="CalibrateStatus" Text="Standing calibration starts automatically when tracking is ready"
+                               Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="520"/>
+                  </StackPanel>
+                  <TextBlock x:Name="FloorState" Text="Waiting for automatic standing calibration" Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ POSES & CAMERA ═══ -->
+          <ScrollViewer Tag="Poses" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Pose banks" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Two banks, 5 slots each. In VR: double-tap Y for pose mode, then X cycles the first bank and D-pad → cycles the second."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="110"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Bank A (X button)" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="PoseSlotCombo" Grid.Column="1" SelectedIndex="0">
+                      <ComboBoxItem Content="Slot 1"/><ComboBoxItem Content="Slot 2"/><ComboBoxItem Content="Slot 3"/>
+                      <ComboBoxItem Content="Slot 4"/><ComboBoxItem Content="Slot 5"/>
+                    </ComboBox>
+                    <Button x:Name="SavePoseBtn" Grid.Column="2" Content="Save pose" Margin="8,0,0,0" Click="SavePoseBtn_Click"/>
+                    <Button x:Name="ClearPoseBtn" Grid.Column="3" Content="Clear" Style="{StaticResource GhostButton}" Margin="4,0,0,0" Click="ClearPoseBtn_Click"/>
+                  </Grid>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="110"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Bank B (D-pad →)" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="PoseSlotComboB" Grid.Column="1" SelectedIndex="0">
+                      <ComboBoxItem Content="Slot 1"/><ComboBoxItem Content="Slot 2"/><ComboBoxItem Content="Slot 3"/>
+                      <ComboBoxItem Content="Slot 4"/><ComboBoxItem Content="Slot 5"/>
+                    </ComboBox>
+                    <Button x:Name="SavePoseBtnB" Grid.Column="2" Content="Save pose" Margin="8,0,0,0" Click="SavePoseBtnB_Click"/>
+                    <Button x:Name="ClearPoseBtnB" Grid.Column="3" Content="Clear" Style="{StaticResource GhostButton}" Margin="4,0,0,0" Click="ClearPoseBtnB_Click"/>
+                  </Grid>
+                  <TextBlock Text="A recalled pose faces where your body faces now (with Body stays off: where your head points), not the direction it was saved in. Reclines, bends, side turns, lie-downs and short leans come back with the same amount, turned to your facing."
+                             Style="{StaticResource Muted}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Default arm pose" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Saves the arms' current positions as the pose that pressing Y returns to (when no other mode is active)."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="SetDefaultPoseBtn" Content="Set default pose" Click="SetDefaultPoseBtn_Click"/>
+                    <Button x:Name="ClearDefaultPoseBtn" Content="Use factory default" Style="{StaticResource GhostButton}" Margin="6,0,0,0" Click="ClearDefaultPoseBtn_Click"/>
+                    <TextBlock x:Name="DefaultPoseStatus" Text="" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Camera pose" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="VR camera (open it from the action menu first): double-press BOTH triggers together to apply this pose and switch the lens to flying. Double-click D-pad ↓ to take the photo."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="SetCamPoseBtn" Content="Set camera pose" Click="SetCamPoseBtn_Click"/>
+                    <Button x:Name="ClearCamPoseBtn" Content="Clear" Style="{StaticResource GhostButton}" Margin="6,0,0,0" Click="ClearCamPoseBtn_Click"/>
+                    <TextBlock x:Name="CamPoseStatus" Text="" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ HAPTICS ═══ -->
+          <ScrollViewer Tag="Haptics" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Vibration strength" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Scales all motor output: game haptics, mode-switch confirmations and test pulses."
+                             Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                    <Slider x:Name="VibScaleSlider" Minimum="0" Maximum="200" Value="100" TickFrequency="10"
+                            IsSnapToTickEnabled="True" ValueChanged="VibScaleSlider_ValueChanged"/>
+                    <TextBlock x:Name="VibScaleLabel" Grid.Column="1" Text="100%" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Test" Style="{StaticResource CardTitle}"/>
+                  <TextBlock x:Name="HapticResultLabel" Style="{StaticResource Muted}" Margin="0,0,0,12"
+                             Text="Test XInput fires both motors together. Check pipeline reads haptic events. Left / Right isolate one motor at a time; if the right never buzzes even alone, this controller likely has no second motor."/>
+                  <WrapPanel>
+                    <Button Content="Test XInput" Style="{StaticResource PrimaryButton}" Click="VibrateBtn_Click" Margin="0,0,8,8"/>
+                    <Button Content="Check pipeline" Click="HapticTestBtn_Click" Margin="0,0,8,8"/>
+                    <Button Content="Left motor only" Click="VibrateLeftBtn_Click" Margin="0,0,8,8"/>
+                    <Button Content="Right motor only" Click="VibrateRightBtn_Click" Margin="0,0,8,8"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ CONTROLS ═══ (content built in code: BuildControlsPage) -->
+          <ScrollViewer Tag="Controls" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="1100">
+              <StackPanel x:Name="ControlsHost"/>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ SETTINGS ═══ -->
+          <ScrollViewer Tag="Settings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Appearance" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="System follows your Windows light / dark setting." Style="{StaticResource Muted}"/>
+                  </StackPanel>
+                  <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" CornerRadius="9" Padding="3" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                      <RadioButton x:Name="ThemeSystem" Style="{StaticResource SegItem}" GroupName="Theme" Content="System" IsChecked="True" Checked="Theme_Changed"/>
+                      <RadioButton x:Name="ThemeLight"  Style="{StaticResource SegItem}" GroupName="Theme" Content="Light" Checked="Theme_Changed"/>
+                      <RadioButton x:Name="ThemeDark"   Style="{StaticResource SegItem}" GroupName="Theme" Content="Dark" Checked="Theme_Changed"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Leaving a mode" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Where a stick goes when you exit a mode with B or D-pad ← (HMD look, tracker mode, trackpad, HMD move, left-foot posing). Long B and long D-pad ← too. Double presses (B in HMD look or tracker mode, D-pad ← in HMD move or left-foot posing) go straight to trackpad."
+                             Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                  <Border Background="{DynamicResource Surface2Brush}" CornerRadius="9" Padding="3" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                      <RadioButton x:Name="ExitThumb"    Style="{StaticResource SegItem}" GroupName="ExitStick" Content="Thumbstick" IsChecked="True" Checked="ExitStick_Changed"/>
+                      <RadioButton x:Name="ExitPosition" Style="{StaticResource SegItem}" GroupName="ExitStick" Content="Position" Checked="ExitStick_Changed"/>
+                      <RadioButton x:Name="ExitPrevious" Style="{StaticResource SegItem}" GroupName="ExitStick" Content="Mode it was in before" Checked="ExitStick_Changed"/>
+                    </StackPanel>
+                  </Border>
+                  <TextBlock x:Name="ExitStickHint" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                             Text="Always lands in thumbstick."/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="PlayStation touchpad" Style="{StaticResource CardTitle}"/>
+                  <CheckBox x:Name="TouchpadTrackCheck" Content="Use the touchpad as the trackpads" IsChecked="True"
+                            Checked="TouchpadTrack_Changed" Unchecked="TouchpadTrack_Changed"/>
+                  <TextBlock Text="On: the left and right halves of the touchpad are the left and right trackpads, and pressing it is the trackpad click. Off: the sticks become the trackpads as on other controllers (double press B for the right stick, double press D-pad &#x2190; for the left), and the touchpad is ignored."
+                             Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="48,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Startup" Style="{StaticResource CardTitle}"/>
+                  <CheckBox x:Name="AutoConnectCheck" Content="Start the controllers automatically when this window opens"
+                            Checked="AutoConnectCheck_Changed" Unchecked="AutoConnectCheck_Changed"/>
+                  <TextBlock x:Name="SettingsSyncStatus" Text="Waiting to apply settings" Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Developer mode" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Turns on debug logging in the driver and adds a Developer page with live diagnostics and a console of driver events and UI commands."
+                               Style="{StaticResource Muted}"/>
+                  </StackPanel>
+                  <CheckBox x:Name="DebugCheck" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Checked="Debug_Changed" Unchecked="Debug_Changed"/>
+                </Grid>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="About" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Text="Baton VR: one gamepad as Valve Index (Knuckles) controllers for SteamVR, with finger tracking, full-body trackers and HMD control."
+                             Style="{StaticResource Muted}"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ═══ DEVELOPER ═══ -->
+          <ScrollViewer Tag="Developer" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,6,32,28" MaxWidth="960">
+              <Border x:Name="SettingsPanel" Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Live diagnostics" Style="{StaticResource CardTitle}"/>
+                  <TextBlock x:Name="HmdPosLabel" Text="HMD position: —" Style="{StaticResource Mono}" Margin="0,6,0,0"/>
+                  <TextBlock Text="If this shows 0, 0, 0 your controllers are anchored to the floor." Style="{StaticResource Muted}" FontSize="11.5"/>
+                  <TextBlock x:Name="LeftArmLabel" Text="Left arm:  —" Style="{StaticResource Mono}" Margin="0,10,0,0"/>
+                  <TextBlock x:Name="RightArmLabel" Text="Right arm: —" Style="{StaticResource Mono}" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Debug console" Style="{StaticResource CardTitle}"/>
+                      <TextBlock x:Name="ConsoleInfo" Text="Driver events and UI commands appear here." Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <CheckBox x:Name="ConsoleAutoScroll" Content="Auto-scroll" IsChecked="True" Margin="0,0,12,0"/>
+                      <Button Content="Copy" Click="CopyConsole_Click" Margin="0,0,6,0"/>
+                      <Button Content="Clear" Click="ClearConsole_Click"/>
+                    </StackPanel>
+                  </Grid>
+                  <TextBox x:Name="DebugConsole" Height="360" IsReadOnly="True" TextWrapping="NoWrap"
+                           FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                           Background="{DynamicResource BgBrush}"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+        </Grid>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>
